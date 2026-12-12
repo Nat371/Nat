@@ -177,10 +177,35 @@ local function showHome()
     end)
 end
 
+local function getPlayerLevel()
+    local data = player:FindFirstChild("Data")
+    local level = data and data:FindFirstChild("Level")
+    return level and tonumber(level.Value) or 0
+end
+
+local function getSea2Recommendation(level)
+    if level < 700 then return "Belum memenuhi syarat Sea 2", "Naikkan level sampai 700 di Sea 1."
+    elseif level <= 850 then return "Kingdom of Rose", "Raider / Mercenary • Quest sesuai level"
+    elseif level <= 925 then return "Green Zone", "Marine Captain / Marine Lieutenant"
+    elseif level <= 1000 then return "Graveyard", "Zombie / Vampire"
+    elseif level <= 1150 then return "Snow Mountain", "Snow Lurker / Arctic Warrior"
+    elseif level <= 1250 then return "Hot and Cold", "Magma Ninja / Lava Pirate"
+    elseif level <= 1350 then return "Cursed Ship", "Ship Deckhand / Ship Engineer"
+    elseif level <= 1425 then return "Ice Castle", "Arctic Warrior / Awakened Ice Admiral"
+    else return "Forgotten Island", "Water Fighter / Tide Keeper"
+    end
+end
+
 local function showFarm()
     clearContent()
-    section("FARM")
-    info("Auto Farm Level, Auto Quest, Boss Farm, and Mastery Farm are planned modules. They are not active in this starter build.")
+    section("SEA 2 • LEVEL FARM GUIDE")
+    local level = getPlayerLevel()
+    local zone, enemies = getSea2Recommendation(level)
+    info("Level kamu: " .. (level > 0 and tostring(level) or "tidak terbaca"))
+    info("Rekomendasi area: " .. zone .. "\\nTarget: " .. enemies)
+    button("Refresh rekomendasi level", showFarm)
+    section("CATATAN")
+    info("Panduan ini membantu memilih area dan quest sesuai level. Auto Farm / Auto Quest belum diaktifkan dalam build ini.")
 end
 
 -- Visual helpers: client-side markers only; no game remotes are called.
@@ -278,8 +303,12 @@ end
 
 local function showSea()
     clearContent()
+    section("SECOND SEA • ISLAND GUIDE")
+    info("Kingdom of Rose: level 700–850\\nGreen Zone: 875–925\\nGraveyard: 950–1000")
+    info("Snow Mountain: 1000–1150\\nHot and Cold: 1100–1250\\nCursed Ship: 1250–1350")
+    info("Ice Castle: 1350–1425\\nForgotten Island: 1425–1500")
     section("SEA EVENTS")
-    info("Sea Beast, Mirage, Leviathan, and event helpers are planned modules. They are not active in this starter build.")
+    info("Sea Beast dan event tracker belum diaktifkan. Nat Hub tidak akan mengirim remote event otomatis.")
 end
 
 local function addTab(name, callback)
