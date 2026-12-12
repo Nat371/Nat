@@ -147,12 +147,19 @@ end
 
 local function toggle(text, callback)
     local enabled = false
-    local b = button(text .. "  [OFF]", function()
-        enabled = not enabled
-        b.Text = text .. (enabled and "  [ON]" or "  [OFF]")
-        b.BackgroundColor3 = enabled and Color3.fromRGB(55, 105, 85) or Color3.fromRGB(47, 53, 72)
+    local b
+    local function setEnabled(value)
+        value = not not value
+        if enabled == value then return end
+        enabled = value
+        if b and b.Parent then
+            b.Text = text .. (enabled and "  [ON]" or "  [OFF]")
+            b.BackgroundColor3 = enabled and Color3.fromRGB(55, 105, 85) or Color3.fromRGB(47, 53, 72)
+        end
         callback(enabled)
-    end)
+    end
+    b = button(text .. "  [OFF]", function() setEnabled(not enabled) end)
+    return setEnabled
 end
 
 local function showHome()
@@ -199,6 +206,8 @@ end
 
 local autoFarmEnabled = false
 local farmThread = nil
+local farmRunId = 0
+local farmToggleSet = nil
 
 local function findNearestEnemy()
     local enemies = workspace:FindFirstChild("Enemies")
@@ -227,40 +236,54 @@ local function activateEquippedTool()
     if tool then pcall(function() tool:Activate() end) end
 end
 
-local function startAutoFarm()
-    if farmThread then return end
-    autoFarmEnabled = true
-    farmThread = task.spawn(function()
-        while autoFarmEnabled and gui.Parent do
-            local char = player.Character
-            local root = char and char:FindFirstChild("HumanoidRootPart")
-            local hum = char and char:FindFirstChildOfClass("Humanoid")
-            local target = findNearestEnemy()
-            if root and hum and hum.Health > 0 and target then
-                local enemyRoot = target:FindFirstChild("HumanoidRootPart") or target:FindFirstChild("Head")
-                if enemyRoot then
-                    root.CFrame = enemyRoot.CFrame * CFrame.new(0, 7, 3)
-                    activateEquippedTool()
-                end
-            end
-            task.wait(0.25)
-        end
-        farmThread = nil
-    end)
-end
-
 local function stopAutoFarm()
     autoFarmEnabled = false
+end
+
+local function startAutoFarm()
+    if farmThread then
+        autoFarmEnabled = true
+        return
+    end
+    autoFarmEnabled = true
+    farmRunId += 1
+    local runId = farmRunId
+    farmThread = task.spawn(function()
+        local ok, err = xpcall(function()
+            while autoFarmEnabled and gui.Parent and runId == farmRunId do
+                local char = player.Character
+                local root = char and char:FindFirstChild("HumanoidRootPart")
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                local target = findNearestEnemy()
+                if root and hum and hum.Health > 0 and target then
+                    local enemyRoot = target:FindFirstChild("HumanoidRootPart") or target:FindFirstChild("Head")
+                    if enemyRoot then
+                        root.CFrame = enemyRoot.CFrame * CFrame.new(0, 7, 3)
+                        activateEquippedTool()
+                    end
+                end
+                task.wait(0.25)
+            end
+        end, debug.traceback)
+        if runId == farmRunId then
+            farmThread = nil
+            autoFarmEnabled = false
+            if farmToggleSet then farmToggleSet(false) end
+        end
+        if not ok then warn("[Nat Hub] Auto Farm berhenti karena error:\n" .. tostring(err)) end
+    end)
 end
 
 local function showFarm()
     clearContent()
     section("SEA 2 • FARM")
     info("Auto Farm menargetkan NPC hidup terdekat di folder workspace.Enemies. Equip senjata sebelum mengaktifkan.")
-    toggle("Auto Farm (nearest NPC)", function(on)
+    farmToggleSet = toggle("Auto Farm (nearest NPC)", function(on)
         if on then startAutoFarm() else stopAutoFarm() end
     end)
-    button("Stop Auto Farm", stopAutoFarm)
+    button("Stop Auto Farm", function()
+        if farmToggleSet then farmToggleSet(false) else stopAutoFarm() end
+    end)
     section("LEVEL")
     local level = getPlayerLevel()
     info("Level terdeteksi: " .. (level > 0 and tostring(level) or "tidak terbaca"))
@@ -271,17 +294,26 @@ end
 local visualFolder = Instance.new("Folder")
 visualFolder.Name = "NatHubVisuals"
 visualFolder.Parent = gui
-local tracked = {}
+local tracked = {Fruit = {}, Chest = {}, Player = {}, Boss = {}}
+local espConnections = {Fruit = {}, Chest = {}, Player = {}, Boss = {}}
 
-local function clearMarkers()
-    for _, marker in pairs(tracked) do
-        if marker and marker.Parent then marker:Destroy() end
+local function clearMarkers(kind)
+    local kinds = kind and {kind} or {"Fruit", "Chest", "Player", "Boss"}
+    for _, name in ipairs(kinds) do
+        for _, marker in pairs(tracked[name] or {}) do
+            if marker and marker.Parent then marker:Destroy() end
+        end
+        tracked[name] = {}
+        for _, connection in ipairs(espConnections[name] or {}) do
+            if connection and connection.Connected then connection:Disconnect() end
+        end
+        espConnections[name] = {}
     end
-    table.clear(tracked)
 end
 
-local function addMarker(target, label, color)
-    if not target or tracked[target] then return end
+local function addMarker(target, label, color, kind)
+    kind = kind or "Fruit"
+    if not target or not tracked[kind] or tracked[kind][target] then return end
     local adornee = target:IsA("BasePart") and target or target:FindFirstChildWhichIsA("BasePart", true)
     if not adornee then return end
     local billboard = Instance.new("BillboardGui")
@@ -300,7 +332,7 @@ local function addMarker(target, label, color)
     text.Font = Enum.Font.GothamBold
     text.TextSize = 12
     text.Parent = billboard
-    tracked[target] = billboard
+    tracked[kind][target] = billboard
 end
 
 local function isFruit(obj)
@@ -310,7 +342,7 @@ end
 local function refreshFruitMarkers()
     for _, obj in ipairs(workspace:GetDescendants()) do
         if obj:IsA("Tool") and obj.Parent == workspace and isFruit(obj) then
-            addMarker(obj, "FRUIT: " .. obj.Name, Color3.fromRGB(100, 255, 150))
+            addMarker(obj, "FRUIT: " .. obj.Name, Color3.fromRGB(100, 255, 150), "Fruit")
         end
     end
 end
@@ -318,7 +350,7 @@ end
 local function refreshChestMarkers()
     for _, obj in ipairs(workspace:GetDescendants()) do
         if obj:IsA("Model") and obj.Name:lower():find("chest") then
-            addMarker(obj, obj.Name, Color3.fromRGB(255, 215, 90))
+            addMarker(obj, obj.Name, Color3.fromRGB(255, 215, 90), "Chest")
         end
     end
 end
@@ -326,7 +358,7 @@ end
 local function refreshPlayerMarkers()
     for _, other in ipairs(Players:GetPlayers()) do
         if other ~= player and other.Character then
-            addMarker(other.Character, "PLAYER: " .. other.Name, Color3.fromRGB(110, 190, 255))
+            addMarker(other.Character, "PLAYER: " .. other.Name, Color3.fromRGB(110, 190, 255), "Player")
         end
     end
 end
@@ -338,26 +370,52 @@ local function showFruit()
     toggle("Fruit ESP", function(on)
         if on then
             refreshFruitMarkers()
-            local connection
-            connection = workspace.DescendantAdded:Connect(function(obj)
-                if not gui.Parent then connection:Disconnect(); return end
+            local connection = workspace.DescendantAdded:Connect(function(obj)
                 task.wait(0.2)
                 if obj:IsA("Tool") and obj.Parent == workspace and isFruit(obj) then
-                    addMarker(obj, "FRUIT: " .. obj.Name, Color3.fromRGB(100, 255, 150))
+                    addMarker(obj, "FRUIT: " .. obj.Name, Color3.fromRGB(100, 255, 150), "Fruit")
                 end
             end)
-            gui.Destroying:Connect(function() connection:Disconnect() end)
+            table.insert(espConnections.Fruit, connection)
         else
-            clearMarkers()
+            clearMarkers("Fruit")
         end
     end)
     toggle("Chest ESP", function(on)
-        if on then refreshChestMarkers() else clearMarkers() end
+        if on then
+            refreshChestMarkers()
+            table.insert(espConnections.Chest, workspace.DescendantAdded:Connect(function()
+                task.wait(0.2)
+                refreshChestMarkers()
+            end))
+        else clearMarkers("Chest") end
     end)
     toggle("Player ESP", function(on)
-        if on then refreshPlayerMarkers() else clearMarkers() end
+        if on then
+            refreshPlayerMarkers()
+            table.insert(espConnections.Player, Players.PlayerAdded:Connect(function(other)
+                local connection = other.CharacterAdded:Connect(function()
+                    task.wait(0.5)
+                    if other.Character then addMarker(other.Character, "PLAYER: " .. other.Name, Color3.fromRGB(110, 190, 255), "Player") end
+                end)
+                table.insert(espConnections.Player, connection)
+            end))
+            table.insert(espConnections.Player, Players.PlayerRemoving:Connect(function(other)
+                local marker = tracked.Player[other.Character]
+                if marker then marker:Destroy() end
+                tracked.Player[other.Character] = nil
+            end))
+        else clearMarkers("Player") end
     end)
-    toggle("Boss ESP", function(on) if on then refreshBossMarkers() else clearMarkers() end end)
+    toggle("Boss ESP", function(on)
+        if on then
+            refreshBossMarkers()
+            table.insert(espConnections.Boss, workspace.DescendantAdded:Connect(function()
+                task.wait(0.3)
+                refreshBossMarkers()
+            end))
+        else clearMarkers("Boss") end
+    end)
     button("Refresh all ESP", function()
         clearMarkers()
         refreshFruitMarkers()
@@ -371,6 +429,8 @@ end
 
 -- Sea 2 feature pack: boss targeting, map teleport discovery, and boss ESP.
 local autoBossEnabled, bossThread = false, nil
+local bossRunId = 0
+local bossToggleSet = nil
 local sea2BossNames = {Diamond=true, Jeremy=true, Fajita=true, ["Don Swan"]=true,
  ["Smoke Admiral"]=true, ["Cursed Captain"]=true, ["Awakened Ice Admiral"]=true,
  ["Tide Keeper"]=true, Order=true, Darkbeard=true}
@@ -394,22 +454,31 @@ local function findNearestBoss()
 end
 local function stopAutoBoss() autoBossEnabled=false end
 local function startAutoBoss()
- if bossThread then return end
+ if bossThread then autoBossEnabled=true; return end
  autoBossEnabled=true
+ bossRunId += 1
+ local runId=bossRunId
  bossThread=task.spawn(function()
-  while autoBossEnabled and gui.Parent do
-   local ch=player.Character
-   local root=ch and ch:FindFirstChild("HumanoidRootPart")
-   local h=ch and ch:FindFirstChildOfClass("Humanoid")
-   local target=findNearestBoss()
-   local er=target and (target:FindFirstChild("HumanoidRootPart") or target:FindFirstChild("Head"))
-   if root and h and h.Health>0 and er then
-    root.CFrame=er.CFrame*CFrame.new(0,8,3)
-    activateEquippedTool()
+  local ok,err=xpcall(function()
+   while autoBossEnabled and gui.Parent and runId==bossRunId do
+    local ch=player.Character
+    local root=ch and ch:FindFirstChild("HumanoidRootPart")
+    local h=ch and ch:FindFirstChildOfClass("Humanoid")
+    local target=findNearestBoss()
+    local er=target and (target:FindFirstChild("HumanoidRootPart") or target:FindFirstChild("Head"))
+    if root and h and h.Health>0 and er then
+     root.CFrame=er.CFrame*CFrame.new(0,8,3)
+     activateEquippedTool()
+    end
+    task.wait(0.3)
    end
-   task.wait(0.3)
+  end,debug.traceback)
+  if runId==bossRunId then
+   bossThread=nil
+   autoBossEnabled=false
+   if bossToggleSet then bossToggleSet(false) end
   end
-  bossThread=nil
+  if not ok then warn("[Nat Hub] Auto Boss berhenti karena error:\n"..tostring(err)) end
  end)
 end
 local function teleportToMapName(keyword)
@@ -435,7 +504,7 @@ local function refreshBossMarkers()
  for _,m in ipairs(enemies:GetChildren()) do
   local h=m:FindFirstChildOfClass("Humanoid")
   if h and h.Health>0 and (sea2BossNames[m.Name] or m.Name:lower():find("boss")) then
-   addMarker(m,"BOSS: "..m.Name,Color3.fromRGB(255,95,95))
+   addMarker(m,"BOSS: "..m.Name,Color3.fromRGB(255,95,95),"Boss")
   end
  end
 end
@@ -456,8 +525,10 @@ local function showSea()
     button("Ice Castle", function() teleportToMapName("Ice Castle") end)
     button("Forgotten Island", function() teleportToMapName("Forgotten Island") end)
     section("BOSS")
-    toggle("Auto Boss (nearest detected)", function(on) if on then startAutoBoss() else stopAutoBoss() end end)
-    button("Stop Auto Boss", stopAutoBoss)
+    bossToggleSet = toggle("Auto Boss (nearest detected)", function(on) if on then startAutoBoss() else stopAutoBoss() end end)
+    button("Stop Auto Boss", function()
+        if bossToggleSet then bossToggleSet(false) else stopAutoBoss() end
+    end)
 end
 
 local function showRaid()
@@ -469,6 +540,7 @@ end
 
 local lowGraphics = false
 local savedEffects = {}
+local graphicsToggleSet = nil
 local function setLowGraphics(enabled)
     lowGraphics = enabled
     if enabled then
@@ -497,11 +569,11 @@ local function showSettings()
     clearContent()
     section("SEA 2 • PERFORMANCE")
     info("Mode ringan mematikan efek visual lokal untuk membantu perangkat yang lag. Efek dapat dipulihkan dengan mematikan toggle.")
-    toggle("Low Graphics / Reduce Effects", function(on)
+    graphicsToggleSet = toggle("Low Graphics / Reduce Effects", function(on)
         setLowGraphics(on)
     end)
     button("Restore visual effects", function()
-        setLowGraphics(false)
+        if graphicsToggleSet then graphicsToggleSet(false) else setLowGraphics(false) end
     end)
     section("INFO")
     info("Pengaturan ini hanya mengubah tampilan di perangkatmu, bukan server game.")
