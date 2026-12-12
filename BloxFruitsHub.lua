@@ -197,18 +197,74 @@ local function getSea2Recommendation(level)
     end
 end
 
+local autoFarmEnabled = false
+local farmThread = nil
+
+local function findNearestEnemy()
+    local enemies = workspace:FindFirstChild("Enemies")
+    if not enemies then return nil end
+    local char = player.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+    local best, bestDistance = nil, math.huge
+    for _, model in ipairs(enemies:GetChildren()) do
+        local hum = model:FindFirstChildOfClass("Humanoid")
+        local enemyRoot = model:FindFirstChild("HumanoidRootPart") or model:FindFirstChild("Head")
+        if hum and hum.Health > 0 and enemyRoot then
+            local distance = (root.Position - enemyRoot.Position).Magnitude
+            if distance < bestDistance then
+                best, bestDistance = model, distance
+            end
+        end
+    end
+    return best
+end
+
+local function activateEquippedTool()
+    local char = player.Character
+    if not char then return end
+    local tool = char:FindFirstChildOfClass("Tool")
+    if tool then pcall(function() tool:Activate() end) end
+end
+
+local function startAutoFarm()
+    if farmThread then return end
+    autoFarmEnabled = true
+    farmThread = task.spawn(function()
+        while autoFarmEnabled and gui.Parent do
+            local char = player.Character
+            local root = char and char:FindFirstChild("HumanoidRootPart")
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            local target = findNearestEnemy()
+            if root and hum and hum.Health > 0 and target then
+                local enemyRoot = target:FindFirstChild("HumanoidRootPart") or target:FindFirstChild("Head")
+                if enemyRoot then
+                    root.CFrame = enemyRoot.CFrame * CFrame.new(0, 7, 3)
+                    activateEquippedTool()
+                end
+            end
+            task.wait(0.25)
+        end
+        farmThread = nil
+    end)
+end
+
+local function stopAutoFarm()
+    autoFarmEnabled = false
+end
+
 local function showFarm()
     clearContent()
-    section("SEA 2 • LEVEL FARM GUIDE")
+    section("SEA 2 • FARM")
+    info("Auto Farm menargetkan NPC hidup terdekat di folder workspace.Enemies. Equip senjata sebelum mengaktifkan.")
+    toggle("Auto Farm (nearest NPC)", function(on)
+        if on then startAutoFarm() else stopAutoFarm() end
+    end)
+    button("Stop Auto Farm", stopAutoFarm)
+    section("LEVEL")
     local level = getPlayerLevel()
-    local zone, enemies = getSea2Recommendation(level)
-    info("Level kamu: " .. (level > 0 and tostring(level) or "tidak terbaca"))
-    info("Rekomendasi area: " .. zone .. "\\nQuest: " .. enemies)
-    button("Refresh rekomendasi level", showFarm)
-    section("TIPS SEA 2")
-    info("Ambil quest yang sesuai sebelum farming. Di level 850, mampir ke Cafe untuk quest Bartilo. Raid bisa diikuti mulai level 700; host raid mulai level 1100.")
-    section("STATUS MODUL")
-    info("Auto Farm dan Auto Quest masih belum aktif. Menu ini saat ini berfungsi sebagai panduan quest berdasarkan level.")
+    info("Level terdeteksi: " .. (level > 0 and tostring(level) or "tidak terbaca"))
+    info("Catatan: Auto Quest belum tersedia. Sistem quest memerlukan pemetaan quest Sea 2 yang cocok dengan level dan NPC pada versi game saat ini.")
 end
 
 -- Visual helpers: client-side markers only; no game remotes are called.
@@ -306,24 +362,16 @@ end
 
 local function showSea()
     clearContent()
-    section("SECOND SEA • ISLAND GUIDE")
-    info("Kingdom of Rose: Lv.700–874\\nGreen Zone: Lv.875–949\\nGraveyard: Lv.950–999")
-    info("Snow Mountain: Lv.1000–1099\\nHot and Cold: Lv.1100–1249\\nCursed Ship: Lv.1250–1349")
-    info("Ice Castle: Lv.1350–1424\\nForgotten Island: Lv.1425–1499")
-    section("SEA EVENTS")
-    info("Sea Beast dan event tracker belum diaktifkan. Nat Hub tidak akan mengirim remote event otomatis.")
+    section("SEA 2")
+    section("ISLAND STATUS")
+    info("Sea 2 mode aktif. Gunakan Farm untuk Auto Farm dan ESP untuk penanda visual.")
+    info("Teleport pulau dan Sea Event belum tersedia sebagai fitur aktif.")
 end
 
 local function showRaid()
     clearContent()
-    section("SEA 2 • RAID GUIDE")
-    local level = getPlayerLevel()
-    info("Level kamu: " .. (level > 0 and tostring(level) or "tidak terbaca"))
-    info("Syarat umum: level 700 untuk ikut raid. Untuk membeli chip dan memulai raid sendiri, diperlukan level 1100.")
-    section("PERSIAPAN")
-    info("Cari Mysterious Scientist di lab Hot and Cold. Siapkan fragment, pilih jenis raid, dan pastikan party siap sebelum mulai.")
-    section("STATUS")
-    info("Nat Hub belum menjalankan raid otomatis. Panel ini adalah panduan; tidak ada remote raid yang dipanggil.")
+    section("RAID")
+    info("Auto Raid belum tersedia. Panel panduan dihapus sesuai permintaan.")
 end
 
 local lowGraphics = false
