@@ -1,0 +1,241 @@
+--[[
+  Nat Hub - Blox Fruits
+  Original starter hub for Delta Executor.
+  This is an independent implementation, not a copy of HoHo Hub.
+  Tested compatibility is not guaranteed; Roblox updates can change behavior.
+]]
+
+if game.PlaceId ~= 2753915549 and game.PlaceId ~= 4442272183 and game.PlaceId ~= 7449423635 then
+    warn("[Nat Hub] This place does not appear to be Blox Fruits.")
+end
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+
+local old = game:GetService("CoreGui"):FindFirstChild("NatBloxFruitsHub")
+if old then old:Destroy() end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "NatBloxFruitsHub"
+gui.ResetOnSpawn = false
+gui.Parent = game:GetService("CoreGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.fromOffset(310, 350)
+frame.Position = UDim2.new(0.5, -155, 0.5, -175)
+frame.BackgroundColor3 = Color3.fromRGB(22, 24, 32)
+frame.BorderSizePixel = 0
+frame.Parent = gui
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
+
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(90, 110, 180)
+stroke.Thickness = 1
+stroke.Parent = frame
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -48, 0, 42)
+title.Position = UDim2.fromOffset(12, 0)
+title.BackgroundTransparency = 1
+title.Text = "NAT HUB  |  BLOX FRUITS"
+title.TextColor3 = Color3.fromRGB(235, 238, 255)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 14
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = frame
+
+local close = Instance.new("TextButton")
+close.Size = UDim2.fromOffset(32, 28)
+close.Position = UDim2.new(1, -40, 0, 7)
+close.BackgroundColor3 = Color3.fromRGB(150, 55, 65)
+close.Text = "X"
+close.TextColor3 = Color3.new(1,1,1)
+close.Font = Enum.Font.GothamBold
+close.TextSize = 13
+close.Parent = frame
+Instance.new("UICorner", close).CornerRadius = UDim.new(0, 6)
+close.MouseButton1Click:Connect(function() gui:Destroy() end)
+
+local subtitle = Instance.new("TextLabel")
+subtitle.Size = UDim2.new(1, -24, 0, 24)
+subtitle.Position = UDim2.fromOffset(12, 42)
+subtitle.BackgroundTransparency = 1
+subtitle.Text = "Delta-ready interface • independent script"
+subtitle.TextColor3 = Color3.fromRGB(155, 160, 180)
+subtitle.Font = Enum.Font.Gotham
+subtitle.TextSize = 10
+subtitle.TextXAlignment = Enum.TextXAlignment.Left
+subtitle.Parent = frame
+
+local tabs = Instance.new("Frame")
+tabs.Size = UDim2.new(1, -24, 0, 30)
+tabs.Position = UDim2.fromOffset(12, 72)
+tabs.BackgroundTransparency = 1
+tabs.Parent = frame
+
+local tabLayout = Instance.new("UIListLayout", tabs)
+tabLayout.FillDirection = Enum.FillDirection.Horizontal
+tabLayout.Padding = UDim.new(0, 6)
+
+local content = Instance.new("ScrollingFrame")
+content.Size = UDim2.new(1, -24, 1, -116)
+content.Position = UDim2.fromOffset(12, 108)
+content.BackgroundColor3 = Color3.fromRGB(29, 32, 43)
+content.BorderSizePixel = 0
+content.ScrollBarThickness = 3
+content.CanvasSize = UDim2.new()
+content.Parent = frame
+Instance.new("UICorner", content).CornerRadius = UDim.new(0, 7)
+
+local list = Instance.new("UIListLayout", content)
+list.Padding = UDim.new(0, 7)
+list.SortOrder = Enum.SortOrder.LayoutOrder
+list:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    content.CanvasSize = UDim2.fromOffset(0, list.AbsoluteContentSize.Y + 12)
+end)
+local padding = Instance.new("UIPadding", content)
+padding.PaddingTop = UDim.new(0, 8)
+padding.PaddingLeft = UDim.new(0, 8)
+padding.PaddingRight = UDim.new(0, 8)
+padding.PaddingBottom = UDim.new(0, 8)
+
+local function clearContent()
+    for _, child in ipairs(content:GetChildren()) do
+        if child:IsA("TextButton") or child:IsA("TextLabel") then child:Destroy() end
+    end
+end
+
+local function section(text)
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -4, 0, 24)
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = Color3.fromRGB(130, 160, 255)
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = 12
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = content
+end
+
+local function info(text)
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -4, 0, 42)
+    label.BackgroundTransparency = 1
+    label.TextWrapped = true
+    label.Text = text
+    label.TextColor3 = Color3.fromRGB(185, 190, 205)
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 11
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = content
+end
+
+local function button(text, callback)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, -4, 0, 34)
+    b.BackgroundColor3 = Color3.fromRGB(47, 53, 72)
+    b.Text = text
+    b.TextColor3 = Color3.fromRGB(240, 242, 250)
+    b.Font = Enum.Font.GothamSemibold
+    b.TextSize = 12
+    b.Parent = content
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+    b.MouseButton1Click:Connect(callback)
+    return b
+end
+
+local function toggle(text, callback)
+    local enabled = false
+    local b = button(text .. "  [OFF]", function()
+        enabled = not enabled
+        b.Text = text .. (enabled and "  [ON]" or "  [OFF]")
+        b.BackgroundColor3 = enabled and Color3.fromRGB(55, 105, 85) or Color3.fromRGB(47, 53, 72)
+        callback(enabled)
+    end)
+end
+
+local function showHome()
+    clearContent()
+    section("WELCOME")
+    info("Nat Hub is loaded. Choose a tab to view available controls. Some Blox Fruits automation modules are not implemented yet.")
+    section("PLAYER")
+    toggle("WalkSpeed boost", function(on)
+        local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+        if hum then hum.WalkSpeed = on and 32 or 16 end
+    end)
+    toggle("JumpPower boost", function(on)
+        local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+        if hum then
+            hum.UseJumpPower = true
+            hum.JumpPower = on and 70 or 50
+        end
+    end)
+    button("Reset character movement", function()
+        local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+        if hum then hum.WalkSpeed = 16; hum.UseJumpPower = true; hum.JumpPower = 50 end
+    end)
+end
+
+local function showFarm()
+    clearContent()
+    section("FARM")
+    info("Auto Farm Level, Auto Quest, Boss Farm, and Mastery Farm are planned modules. They are not active in this starter build.")
+end
+
+local function showFruit()
+    clearContent()
+    section("FRUIT")
+    info("Fruit ESP, fruit collection, and fruit storage are planned modules. They are not active in this starter build.")
+end
+
+local function showSea()
+    clearContent()
+    section("SEA EVENTS")
+    info("Sea Beast, Mirage, Leviathan, and event helpers are planned modules. They are not active in this starter build.")
+end
+
+local function addTab(name, callback)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.fromOffset(64, 28)
+    b.BackgroundColor3 = Color3.fromRGB(47, 53, 72)
+    b.Text = name
+    b.TextColor3 = Color3.fromRGB(240, 242, 250)
+    b.Font = Enum.Font.GothamSemibold
+    b.TextSize = 10
+    b.Parent = tabs
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
+    b.MouseButton1Click:Connect(callback)
+end
+
+addTab("Home", showHome)
+addTab("Farm", showFarm)
+addTab("Fruit", showFruit)
+addTab("Sea", showSea)
+showHome()
+
+-- Drag window on touch or mouse.
+local dragging, dragInput, dragStart, startPos
+title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+title.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and input == dragInput then
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+print("[Nat Hub] Blox Fruits interface loaded.")
