@@ -314,9 +314,61 @@ local function showSea()
     info("Sea Beast dan event tracker belum diaktifkan. Nat Hub tidak akan mengirim remote event otomatis.")
 end
 
+local function showRaid()
+    clearContent()
+    section("SEA 2 • RAID GUIDE")
+    local level = getPlayerLevel()
+    info("Level kamu: " .. (level > 0 and tostring(level) or "tidak terbaca"))
+    info("Syarat umum: level 700 untuk ikut raid. Untuk membeli chip dan memulai raid sendiri, diperlukan level 1100.")
+    section("PERSIAPAN")
+    info("Cari Mysterious Scientist di lab Hot and Cold. Siapkan fragment, pilih jenis raid, dan pastikan party siap sebelum mulai.")
+    section("STATUS")
+    info("Nat Hub belum menjalankan raid otomatis. Panel ini adalah panduan; tidak ada remote raid yang dipanggil.")
+end
+
+local lowGraphics = false
+local savedEffects = {}
+local function setLowGraphics(enabled)
+    lowGraphics = enabled
+    if enabled then
+        table.clear(savedEffects)
+        for _, obj in ipairs(game:GetDescendants()) do
+            if obj:IsA("PostEffect") or obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") then
+                savedEffects[obj] = obj.Enabled
+                obj.Enabled = false
+            end
+        end
+        pcall(function()
+            settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+        end)
+    else
+        for obj, wasEnabled in pairs(savedEffects) do
+            if obj and obj.Parent then obj.Enabled = wasEnabled end
+        end
+        table.clear(savedEffects)
+        pcall(function()
+            settings().Rendering.QualityLevel = Enum.QualityLevel.Automatic
+        end)
+    end
+end
+
+local function showSettings()
+    clearContent()
+    section("SEA 2 • PERFORMANCE")
+    info("Mode ringan mematikan efek visual lokal untuk membantu perangkat yang lag. Efek dapat dipulihkan dengan mematikan toggle.")
+    toggle("Low Graphics / Reduce Effects", function(on)
+        setLowGraphics(on)
+    end)
+    button("Restore visual effects", function()
+        setLowGraphics(false)
+    end)
+    section("INFO")
+    info("Pengaturan ini hanya mengubah tampilan di perangkatmu, bukan server game.")
+end
+
 local function addTab(name, callback)
     local b = Instance.new("TextButton")
-    b.Size = UDim2.fromOffset(64, 28)
+    b.Size = UDim2.fromOffset(46, 28)
     b.BackgroundColor3 = Color3.fromRGB(47, 53, 72)
     b.Text = name
     b.TextColor3 = Color3.fromRGB(240, 242, 250)
@@ -331,6 +383,8 @@ addTab("Home", showHome)
 addTab("Farm", showFarm)
 addTab("ESP", showFruit)
 addTab("Sea", showSea)
+addTab("Raid", showRaid)
+addTab("Set", showSettings)
 showHome()
 
 -- Drag window on touch or mouse.
