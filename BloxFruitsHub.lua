@@ -264,7 +264,7 @@ local function showFarm()
     section("LEVEL")
     local level = getPlayerLevel()
     info("Level terdeteksi: " .. (level > 0 and tostring(level) or "tidak terbaca"))
-    info("Catatan: Auto Quest belum tersedia. Sistem quest memerlukan pemetaan quest Sea 2 yang cocok dengan level dan NPC pada versi game saat ini.")
+    info("Auto Quest belum diaktifkan karena pemanggilan StartQuest perlu diverifikasi pada client game agar tidak mengambil quest yang salah.")
 end
 
 -- Visual helpers: client-side markers only; no game remotes are called.
@@ -357,21 +357,114 @@ local function showFruit()
     toggle("Player ESP", function(on)
         if on then refreshPlayerMarkers() else clearMarkers() end
     end)
+    toggle("Boss ESP", function(on) if on then refreshBossMarkers() else clearMarkers() end end)
+    button("Refresh all ESP", function()
+        clearMarkers()
+        refreshFruitMarkers()
+        refreshChestMarkers()
+        refreshPlayerMarkers()
+        refreshBossMarkers()
+    end)
     button("Clear all ESP markers", clearMarkers)
 end
+
+
+-- Sea 2 feature pack: boss targeting, map teleport discovery, and boss ESP.
+local autoBossEnabled, bossThread = false, nil
+local sea2BossNames = {Diamond=true, Jeremy=true, Fajita=true, ["Don Swan"]=true,
+ ["Smoke Admiral"]=true, ["Cursed Captain"]=true, ["Awakened Ice Admiral"]=true,
+ ["Tide Keeper"]=true, Order=true, Darkbeard=true}
+
+local function findNearestBoss()
+ local enemies=workspace:FindFirstChild("Enemies")
+ local char=player.Character
+ local root=char and char:FindFirstChild("HumanoidRootPart")
+ if not enemies or not root then return nil end
+ local best,dist
+ for _,m in ipairs(enemies:GetChildren()) do
+  local h=m:FindFirstChildOfClass("Humanoid")
+  local er=m:FindFirstChild("HumanoidRootPart") or m:FindFirstChild("Head")
+  local n=m.Name:gsub("%s*%[Lv%.?%s*%d+%]","")
+  if h and h.Health>0 and er and (sea2BossNames[n] or m.Name:lower():find("boss")) then
+   local d=(root.Position-er.Position).Magnitude
+   if not dist or d<dist then best,dist=m,d end
+  end
+ end
+ return best
+end
+local function stopAutoBoss() autoBossEnabled=false end
+local function startAutoBoss()
+ if bossThread then return end
+ autoBossEnabled=true
+ bossThread=task.spawn(function()
+  while autoBossEnabled and gui.Parent do
+   local ch=player.Character
+   local root=ch and ch:FindFirstChild("HumanoidRootPart")
+   local h=ch and ch:FindFirstChildOfClass("Humanoid")
+   local target=findNearestBoss()
+   local er=target and (target:FindFirstChild("HumanoidRootPart") or target:FindFirstChild("Head"))
+   if root and h and h.Health>0 and er then
+    root.CFrame=er.CFrame*CFrame.new(0,8,3)
+    activateEquippedTool()
+   end
+   task.wait(0.3)
+  end
+  bossThread=nil
+ end)
+end
+local function teleportToMapName(keyword)
+ local map=workspace:FindFirstChild("Map")
+ if not map then info("Map belum dimuat oleh game."); return end
+ local found
+ for _,obj in ipairs(map:GetDescendants()) do
+  if obj.Name:lower():find(keyword:lower(),1,true) then
+   if obj:IsA("BasePart") then found=obj; break end
+   if obj:IsA("Model") then
+    found=obj:FindFirstChildWhichIsA("BasePart",true)
+    if found then break end
+   end
+  end
+ end
+ local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+ if found and root then root.CFrame=found.CFrame+Vector3.new(0,8,0)
+ else info("Lokasi "..keyword.." tidak ditemukan pada Map yang dimuat.") end
+end
+local function refreshBossMarkers()
+ local enemies=workspace:FindFirstChild("Enemies")
+ if not enemies then return end
+ for _,m in ipairs(enemies:GetChildren()) do
+  local h=m:FindFirstChildOfClass("Humanoid")
+  if h and h.Health>0 and (sea2BossNames[m.Name] or m.Name:lower():find("boss")) then
+   addMarker(m,"BOSS: "..m.Name,Color3.fromRGB(255,95,95))
+  end
+ end
+end
+
 
 local function showSea()
     clearContent()
     section("SEA 2")
     section("ISLAND STATUS")
-    info("Sea 2 mode aktif. Gunakan Farm untuk Auto Farm dan ESP untuk penanda visual.")
-    info("Teleport pulau dan Sea Event belum tersedia sebagai fitur aktif.")
+    info("Teleport mencari nama lokasi di Map yang sedang dimuat; nama objek dapat berubah setelah update.")
+    section("ISLAND TELEPORT")
+    button("Kingdom of Rose", function() teleportToMapName("Kingdom of Rose") end)
+    button("Green Zone", function() teleportToMapName("Green Zone") end)
+    button("Graveyard", function() teleportToMapName("Graveyard") end)
+    button("Snow Mountain", function() teleportToMapName("Snow Mountain") end)
+    button("Hot and Cold", function() teleportToMapName("Hot and Cold") end)
+    button("Cursed Ship", function() teleportToMapName("Cursed Ship") end)
+    button("Ice Castle", function() teleportToMapName("Ice Castle") end)
+    button("Forgotten Island", function() teleportToMapName("Forgotten Island") end)
+    section("BOSS")
+    toggle("Auto Boss (nearest detected)", function(on) if on then startAutoBoss() else stopAutoBoss() end end)
+    button("Stop Auto Boss", stopAutoBoss)
 end
 
 local function showRaid()
     clearContent()
     section("RAID")
-    info("Auto Raid belum tersedia. Panel panduan dihapus sesuai permintaan.")
+    info("Raid Chip dan raid start automation belum diverifikasi pada versi game saat ini, jadi tidak saya pasang sebagai tombol palsu.")
+    info("Pergi ke area Hot and Cold dan aktifkan raid melalui NPC resmi setelah menyiapkan Raid Chip.")
 end
 
 local lowGraphics = false
