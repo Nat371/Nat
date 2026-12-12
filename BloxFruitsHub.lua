@@ -183,10 +183,97 @@ local function showFarm()
     info("Auto Farm Level, Auto Quest, Boss Farm, and Mastery Farm are planned modules. They are not active in this starter build.")
 end
 
+-- Visual helpers: client-side markers only; no game remotes are called.
+local visualFolder = Instance.new("Folder")
+visualFolder.Name = "NatHubVisuals"
+visualFolder.Parent = gui
+local tracked = {}
+
+local function clearMarkers()
+    for _, marker in pairs(tracked) do
+        if marker and marker.Parent then marker:Destroy() end
+    end
+    table.clear(tracked)
+end
+
+local function addMarker(target, label, color)
+    if not target or tracked[target] then return end
+    local adornee = target:IsA("BasePart") and target or target:FindFirstChildWhichIsA("BasePart", true)
+    if not adornee then return end
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "NatHubMarker"
+    billboard.Adornee = adornee
+    billboard.Size = UDim2.fromOffset(150, 32)
+    billboard.StudsOffset = Vector3.new(0, 2.5, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Parent = visualFolder
+    local text = Instance.new("TextLabel")
+    text.Size = UDim2.fromScale(1, 1)
+    text.BackgroundTransparency = 1
+    text.Text = label
+    text.TextColor3 = color
+    text.TextStrokeTransparency = 0.25
+    text.Font = Enum.Font.GothamBold
+    text.TextSize = 12
+    text.Parent = billboard
+    tracked[target] = billboard
+end
+
+local function isFruit(obj)
+    return obj:IsA("Tool") and (obj.Name:lower():find("fruit") ~= nil or obj:FindFirstChild("Handle") ~= nil)
+end
+
+local function refreshFruitMarkers()
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("Tool") and obj.Parent == workspace and isFruit(obj) then
+            addMarker(obj, "FRUIT: " .. obj.Name, Color3.fromRGB(100, 255, 150))
+        end
+    end
+end
+
+local function refreshChestMarkers()
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("Model") and obj.Name:lower():find("chest") then
+            addMarker(obj, obj.Name, Color3.fromRGB(255, 215, 90))
+        end
+    end
+end
+
+local function refreshPlayerMarkers()
+    for _, other in ipairs(Players:GetPlayers()) do
+        if other ~= player and other.Character then
+            addMarker(other.Character, "PLAYER: " .. other.Name, Color3.fromRGB(110, 190, 255))
+        end
+    end
+end
+
 local function showFruit()
     clearContent()
-    section("FRUIT")
-    info("Fruit ESP, fruit collection, and fruit storage are planned modules. They are not active in this starter build.")
+    section("VISUAL ESP")
+    info("ESP menampilkan penanda lokal. Deteksi objek bergantung pada struktur game dan dapat berubah setelah update.")
+    toggle("Fruit ESP", function(on)
+        if on then
+            refreshFruitMarkers()
+            local connection
+            connection = workspace.DescendantAdded:Connect(function(obj)
+                if not gui.Parent then connection:Disconnect(); return end
+                task.wait(0.2)
+                if obj:IsA("Tool") and obj.Parent == workspace and isFruit(obj) then
+                    addMarker(obj, "FRUIT: " .. obj.Name, Color3.fromRGB(100, 255, 150))
+                end
+            end)
+            gui.Destroying:Connect(function() connection:Disconnect() end)
+        else
+            clearMarkers()
+        end
+    end)
+    toggle("Chest ESP", function(on)
+        if on then refreshChestMarkers() else clearMarkers() end
+    end)
+    toggle("Player ESP", function(on)
+        if on then refreshPlayerMarkers() else clearMarkers() end
+    end)
+    button("Clear all ESP markers", clearMarkers)
 end
 
 local function showSea()
@@ -210,7 +297,7 @@ end
 
 addTab("Home", showHome)
 addTab("Farm", showFarm)
-addTab("Fruit", showFruit)
+addTab("ESP", showFruit)
 addTab("Sea", showSea)
 showHome()
 
