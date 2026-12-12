@@ -184,15 +184,16 @@ local function getPlayerLevel()
 end
 
 local function getSea2Recommendation(level)
-    if level < 700 then return "Belum memenuhi syarat Sea 2", "Naikkan level sampai 700 di Sea 1."
-    elseif level <= 850 then return "Kingdom of Rose", "Raider / Mercenary • Quest sesuai level"
-    elseif level <= 925 then return "Green Zone", "Marine Captain / Marine Lieutenant"
-    elseif level <= 1000 then return "Graveyard", "Zombie / Vampire"
-    elseif level <= 1150 then return "Snow Mountain", "Snow Lurker / Arctic Warrior"
-    elseif level <= 1250 then return "Hot and Cold", "Magma Ninja / Lava Pirate"
-    elseif level <= 1350 then return "Cursed Ship", "Ship Deckhand / Ship Engineer"
-    elseif level <= 1425 then return "Ice Castle", "Arctic Warrior / Awakened Ice Admiral"
-    else return "Forgotten Island", "Water Fighter / Tide Keeper"
+    if level < 700 then return "Belum masuk Sea 2", "Selesaikan syarat Sea 2 hingga level 700."
+    elseif level <= 874 then return "Kingdom of Rose", "Raider (700), Mercenary (725), Swan Pirate (775), Factory Staff (800)"
+    elseif level <= 949 then return "Green Zone", "Marine Lieutenant (875), Marine Captain (900)"
+    elseif level <= 999 then return "Graveyard", "Zombie (950), Vampire (975)"
+    elseif level <= 1099 then return "Snow Mountain", "Snow Trooper (1000), Winter Warrior (1050)"
+    elseif level <= 1249 then return "Hot and Cold", "Lab Subordinate (1100), Horned Warrior (1125), Magma Ninja (1175), Lava Pirate (1200)"
+    elseif level <= 1349 then return "Cursed Ship", "Ship Deckhand (1250), Ship Engineer (1275), Ship Steward (1300), Ship Officer (1325)"
+    elseif level <= 1424 then return "Ice Castle", "Arctic Warrior (1350), Snow Lurker (1375)"
+    elseif level <= 1499 then return "Forgotten Island", "Sea Soldier (1425), Water Fighter (1450)"
+    else return "Sea 2 selesai", "Level 1500: selesaikan syarat cerita untuk membuka Sea 3."
     end
 end
 
@@ -202,10 +203,12 @@ local function showFarm()
     local level = getPlayerLevel()
     local zone, enemies = getSea2Recommendation(level)
     info("Level kamu: " .. (level > 0 and tostring(level) or "tidak terbaca"))
-    info("Rekomendasi area: " .. zone .. "\\nTarget: " .. enemies)
+    info("Rekomendasi area: " .. zone .. "\\nQuest: " .. enemies)
     button("Refresh rekomendasi level", showFarm)
-    section("CATATAN")
-    info("Panduan ini membantu memilih area dan quest sesuai level. Auto Farm / Auto Quest belum diaktifkan dalam build ini.")
+    section("TIPS SEA 2")
+    info("Ambil quest yang sesuai sebelum farming. Di level 850, mampir ke Cafe untuk quest Bartilo. Raid bisa diikuti mulai level 700; host raid mulai level 1100.")
+    section("STATUS MODUL")
+    info("Auto Farm dan Auto Quest masih belum aktif. Menu ini saat ini berfungsi sebagai panduan quest berdasarkan level.")
 end
 
 -- Visual helpers: client-side markers only; no game remotes are called.
@@ -304,9 +307,9 @@ end
 local function showSea()
     clearContent()
     section("SECOND SEA • ISLAND GUIDE")
-    info("Kingdom of Rose: level 700–850\\nGreen Zone: 875–925\\nGraveyard: 950–1000")
-    info("Snow Mountain: 1000–1150\\nHot and Cold: 1100–1250\\nCursed Ship: 1250–1350")
-    info("Ice Castle: 1350–1425\\nForgotten Island: 1425–1500")
+    info("Kingdom of Rose: Lv.700–874\\nGreen Zone: Lv.875–949\\nGraveyard: Lv.950–999")
+    info("Snow Mountain: Lv.1000–1099\\nHot and Cold: Lv.1100–1249\\nCursed Ship: Lv.1250–1349")
+    info("Ice Castle: Lv.1350–1424\\nForgotten Island: Lv.1425–1499")
     section("SEA EVENTS")
     info("Sea Beast dan event tracker belum diaktifkan. Nat Hub tidak akan mengirim remote event otomatis.")
 end
