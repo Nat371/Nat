@@ -1,6 +1,7 @@
 -- Simple, non-invasive NAT HUB interface for Roblox Studio.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local UI = {}
 
@@ -49,6 +50,7 @@ function UI.Create(title, subtitle)
     heading.TextColor3 = Color3.new(1, 1, 1)
     heading.TextSize = 20
     heading.TextXAlignment = Enum.TextXAlignment.Left
+    heading.Active = true
     heading.Parent = frame
 
     local function makeHeaderButton(name, text, xOffset)
@@ -97,11 +99,49 @@ function UI.Create(title, subtitle)
     message.TextYAlignment = Enum.TextYAlignment.Top
     message.Parent = frame
 
+    -- Drag the panel by holding its title area (mouse or touch).
+    local dragging = false
+    local dragInput
+    local dragStart
+    local startPosition
+
+    heading.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPosition = frame.Position
+
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+
+    heading.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and input == dragInput then
+            local delta = input.Position - dragStart
+            frame.Position = UDim2.new(
+                startPosition.X.Scale,
+                startPosition.X.Offset + delta.X,
+                startPosition.Y.Scale,
+                startPosition.Y.Offset + delta.Y
+            )
+        end
+    end)
+
     local minimized = false
     local expandedSize = UDim2.fromOffset(320, 164)
     local collapsedSize = UDim2.fromOffset(320, 56)
-    local expandedPosition = UDim2.new(0.5, -160, 0.5, -82)
-    local collapsedPosition = UDim2.new(0.5, -160, 0.5, -28)
     local activeTween
 
     minimizeButton.Activated:Connect(function()
@@ -118,10 +158,7 @@ function UI.Create(title, subtitle)
         activeTween = TweenService:Create(
             frame,
             TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-            {
-                Size = minimized and collapsedSize or expandedSize,
-                Position = minimized and collapsedPosition or expandedPosition,
-            }
+            { Size = minimized and collapsedSize or expandedSize }
         )
         activeTween:Play()
     end)
