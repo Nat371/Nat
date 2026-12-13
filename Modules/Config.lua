@@ -2,17 +2,24 @@
 local Config = {}
 
 Config.Name = "NAT HUB"
-Config.Version = "0.1.0"
+Config.Version = "0.2.0"
 
--- Add verified Roblox PlaceIds here before enabling game detection.
+-- Roblox PlaceIds (not UniverseIds).
+-- Blox Fruits has separate places for its three seas.
 Config.Games = {
     BloxFruits = {
         Name = "Blox Fruits",
-        PlaceIds = {},
+        PlaceIds = {
+            2753915549, -- First Sea
+            4442272183, -- Second Sea
+            7449423635, -- Third Sea
+        },
     },
     BeeSwarm = {
         Name = "Bee Swarm Simulator",
-        PlaceIds = {},
+        PlaceIds = {
+            1537690962,
+        },
     },
 }
 
