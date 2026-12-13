@@ -2,30 +2,9 @@
 local BloxFruits = {}
 
 function BloxFruits.Start(ui)
-    ui:SetPageText("Home", table.concat({
-        "NAT HUB v0.3.0",
-        "",
-        "Game: Blox Fruits",
-        "Status: Module loaded",
-        "PlaceId: " .. tostring(game.PlaceId),
-        "",
-        "NAT HUB is ready."
-    }, "\n"))
-
-    ui:SetPageText("Farm", table.concat({
-        "Blox Fruits",
-        "",
-        "This page is reserved for safe, informational helpers.",
-        "No auto-farm, combat automation, teleport exploits, or bypasses are included."
-    }, "\n"))
-
-    ui:SetPageText("Settings", table.concat({
-        "NAT HUB Settings",
-        "",
-        "Version: 0.3.0",
-        "Game module: Blox Fruits",
-        "UI: draggable, minimizable, closable"
-    }, "\n"))
+    ui:SetGameName("Blox Fruits")
+    ui:SetPageText("Farm", "Blox Fruits\n\nThis page is reserved for safe, informational helpers. No auto-farm, combat automation, teleport exploits, or bypasses are included.")
+    ui:SetPageText("Settings", "NAT HUB Settings\n\nVersion: 0.4.0\nExperience: Blox Fruits\nUI: responsive, draggable, minimizable, closable")
 end
 
 return BloxFruits
