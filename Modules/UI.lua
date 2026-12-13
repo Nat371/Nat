@@ -11,9 +11,7 @@ function UI.Create(title, subtitle)
 
     local playerGui = player:WaitForChild("PlayerGui")
     local existing = playerGui:FindFirstChild("NATHubGui")
-    if existing then
-        existing:Destroy()
-    end
+    if existing then existing:Destroy() end
 
     local screenGui = Instance.new("ScreenGui")
     screenGui.Name = "NATHubGui"
@@ -23,8 +21,8 @@ function UI.Create(title, subtitle)
 
     local frame = Instance.new("Frame")
     frame.Name = "Main"
-    frame.Size = UDim2.fromOffset(320, 164)
-    frame.Position = UDim2.new(0.5, -160, 0.5, -82)
+    frame.Size = UDim2.fromOffset(340, 250)
+    frame.Position = UDim2.new(0.5, -170, 0.5, -125)
     frame.BackgroundColor3 = Color3.fromRGB(24, 27, 35)
     frame.BorderSizePixel = 0
     frame.ClipsDescendants = true
@@ -64,13 +62,10 @@ function UI.Create(title, subtitle)
         button.Text = text
         button.TextColor3 = Color3.new(1, 1, 1)
         button.TextSize = 20
-        button.AutoButtonColor = true
         button.Parent = frame
-
-        local buttonCorner = Instance.new("UICorner")
-        buttonCorner.CornerRadius = UDim.new(0, 7)
-        buttonCorner.Parent = button
-
+        local c = Instance.new("UICorner")
+        c.CornerRadius = UDim.new(0, 7)
+        c.Parent = button
         return button
     end
 
@@ -85,99 +80,152 @@ function UI.Create(title, subtitle)
     divider.BorderSizePixel = 0
     divider.Parent = frame
 
-    local message = Instance.new("TextLabel")
-    message.Name = "Status"
-    message.Size = UDim2.new(1, -28, 0, 86)
-    message.Position = UDim2.fromOffset(14, 64)
-    message.BackgroundTransparency = 1
-    message.Font = Enum.Font.Gotham
-    message.Text = subtitle or "Ready"
-    message.TextColor3 = Color3.fromRGB(190, 198, 212)
-    message.TextSize = 13
-    message.TextWrapped = true
-    message.TextXAlignment = Enum.TextXAlignment.Left
-    message.TextYAlignment = Enum.TextYAlignment.Top
-    message.Parent = frame
+    local nav = Instance.new("Frame")
+    nav.Name = "Navigation"
+    nav.Size = UDim2.new(1, -28, 0, 34)
+    nav.Position = UDim2.fromOffset(14, 62)
+    nav.BackgroundTransparency = 1
+    nav.Parent = frame
+
+    local navLayout = Instance.new("UIListLayout")
+    navLayout.FillDirection = Enum.FillDirection.Horizontal
+    navLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+    navLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    navLayout.Padding = UDim.new(0, 7)
+    navLayout.Parent = nav
+
+    local pageHolder = Instance.new("Frame")
+    pageHolder.Name = "Pages"
+    pageHolder.Size = UDim2.new(1, -28, 1, -112)
+    pageHolder.Position = UDim2.fromOffset(14, 104)
+    pageHolder.BackgroundTransparency = 1
+    pageHolder.Parent = frame
+
+    local pages = {}
+    local tabButtons = {}
+    local currentTab
+
+    local function createPage(name, text)
+        local page = Instance.new("Frame")
+        page.Name = name
+        page.Size = UDim2.fromScale(1, 1)
+        page.BackgroundTransparency = 1
+        page.Visible = false
+        page.Parent = pageHolder
+
+        local label = Instance.new("TextLabel")
+        label.Name = "Content"
+        label.Size = UDim2.fromScale(1, 1)
+        label.BackgroundTransparency = 1
+        label.Font = Enum.Font.Gotham
+        label.Text = text
+        label.TextColor3 = Color3.fromRGB(190, 198, 212)
+        label.TextSize = 13
+        label.TextWrapped = true
+        label.TextXAlignment = Enum.TextXAlignment.Left
+        label.TextYAlignment = Enum.TextYAlignment.Top
+        label.Parent = page
+        pages[name] = { Frame = page, Label = label }
+        return pages[name]
+    end
+
+    local function selectTab(name)
+        if not pages[name] then return end
+        currentTab = name
+        for tabName, page in pairs(pages) do
+            page.Frame.Visible = tabName == name
+        end
+        for tabName, button in pairs(tabButtons) do
+            button.BackgroundColor3 = tabName == name
+                and Color3.fromRGB(66, 103, 160)
+                or Color3.fromRGB(48, 53, 65)
+        end
+    end
+
+    local function addTab(name, order)
+        local button = Instance.new("TextButton")
+        button.Name = name .. "Tab"
+        button.Size = UDim2.fromOffset(94, 32)
+        button.BackgroundColor3 = Color3.fromRGB(48, 53, 65)
+        button.BorderSizePixel = 0
+        button.Font = Enum.Font.GothamSemibold
+        button.Text = name
+        button.TextColor3 = Color3.new(1, 1, 1)
+        button.TextSize = 12
+        button.LayoutOrder = order
+        button.Parent = nav
+        local c = Instance.new("UICorner")
+        c.CornerRadius = UDim.new(0, 7)
+        c.Parent = button
+        tabButtons[name] = button
+        button.Activated:Connect(function() selectTab(name) end)
+    end
+
+    addTab("Home", 1)
+    addTab("Farm", 2)
+    addTab("Settings", 3)
+
+    createPage("Home", subtitle or "Welcome to NAT HUB.")
+    createPage("Farm", "Farm tools will appear here when supported.\nThis page is informational and does not automate gameplay.")
+    createPage("Settings", "NAT HUB interface settings.\nUse Minimize to collapse the panel, or Close to exit.")
+    selectTab("Home")
 
     -- Drag the panel by holding its title area (mouse or touch).
-    local dragging = false
-    local dragInput
-    local dragStart
-    local startPosition
-
+    local dragging, dragInput, dragStart, startPosition = false, nil, nil, nil
     heading.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1
             or input.UserInputType == Enum.UserInputType.Touch then
             dragging = true
             dragStart = input.Position
             startPosition = frame.Position
-
             input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End then
-                    dragging = false
-                end
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
             end)
         end
     end)
-
     heading.InputChanged:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseMovement
-            or input.UserInputType == Enum.UserInputType.Touch then
-            dragInput = input
-        end
+            or input.UserInputType == Enum.UserInputType.Touch then dragInput = input end
     end)
-
     UserInputService.InputChanged:Connect(function(input)
         if dragging and input == dragInput then
             local delta = input.Position - dragStart
-            frame.Position = UDim2.new(
-                startPosition.X.Scale,
-                startPosition.X.Offset + delta.X,
-                startPosition.Y.Scale,
-                startPosition.Y.Offset + delta.Y
-            )
+            frame.Position = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X,
+                startPosition.Y.Scale, startPosition.Y.Offset + delta.Y)
         end
     end)
 
     local minimized = false
-    local expandedSize = UDim2.fromOffset(320, 164)
-    local collapsedSize = UDim2.fromOffset(320, 56)
+    local expandedSize = UDim2.fromOffset(340, 250)
+    local collapsedSize = UDim2.fromOffset(340, 56)
     local activeTween
-
     minimizeButton.Activated:Connect(function()
         minimized = not minimized
-
-        if activeTween then
-            activeTween:Cancel()
-        end
-
+        if activeTween then activeTween:Cancel() end
         divider.Visible = not minimized
-        message.Visible = not minimized
+        nav.Visible = not minimized
+        pageHolder.Visible = not minimized
         minimizeButton.Text = minimized and "+" or "−"
-
-        activeTween = TweenService:Create(
-            frame,
+        activeTween = TweenService:Create(frame,
             TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-            { Size = minimized and collapsedSize or expandedSize }
-        )
+            { Size = minimized and collapsedSize or expandedSize })
         activeTween:Play()
     end)
-
-    closeButton.Activated:Connect(function()
-        screenGui:Destroy()
-    end)
+    closeButton.Activated:Connect(function() screenGui:Destroy() end)
 
     return {
         ScreenGui = screenGui,
         SetStatus = function(text)
-            if message.Parent then
-                message.Text = tostring(text)
-            end
+            local home = pages.Home
+            if home and home.Label.Parent then home.Label.Text = tostring(text) end
         end,
+        SetPageText = function(tabName, text)
+            local page = pages[tabName]
+            if page and page.Label.Parent then page.Label.Text = tostring(text) end
+        end,
+        SelectTab = selectTab,
         Destroy = function()
-            if screenGui.Parent then
-                screenGui:Destroy()
-            end
+            if screenGui.Parent then screenGui:Destroy() end
         end,
     }
 end
