@@ -1,14 +1,43 @@
-# Nat Hub — Blox Fruits
+# NAT HUB
 
-An independent Roblox Luau hub interface intended for Delta Executor on mobile.
+Modular Roblox Luau project with separate folders for each supported experience.
 
-## Load
-Use the raw script URL after this file is committed:
-`https://raw.githubusercontent.com/Nat371/Nat/main/BloxFruitsHub.lua`
+## Repository layout
 
-## Current status
-- Responsive draggable interface with Home, Farm, Fruit, and Sea tabs.
-- Basic local movement controls (WalkSpeed and JumpPower).
-- Automation sections are placeholders and are not implemented in this starter build.
+```text
+NAT-HUB.lua
+Games/
+  BloxFruits/
+    Main.lua
+    README.md
+  BeeSwarm/
+    Main.lua
+    README.md
+Modules/
+  Config.lua
+  GameDetector.lua
+  UI.lua
+  README.md
+BloxFruitsHub.lua
+```
 
-This project is an original implementation. It is not a copy of HoHo Hub or its protected source. Roblox updates may affect compatibility.
+## Current implementation status
+
+- [x] Separate Blox Fruits and Bee Swarm module folders.
+- [x] Shared UI, configuration, and PlaceId detector modules.
+- [x] Main entry point that selects a configured game module.
+- [ ] Add and verify the official PlaceIds in `Modules/Config.lua`.
+- [ ] Test the interface in Roblox Studio.
+
+## Roblox Studio setup
+
+This implementation is for Roblox Studio, not an executor loader.
+
+1. Create a folder named `NatHub` under `ReplicatedStorage`.
+2. Put the `Modules` and `Games` folders inside `ReplicatedStorage/NatHub`, preserving the repository structure.
+3. Put `NAT-HUB.lua` as a `LocalScript` under `StarterPlayer/StarterPlayerScripts`.
+4. Configure verified experience PlaceIds in `Modules/Config.lua`.
+
+The game modules currently display informational status only. They do not automate gameplay, exploit game mechanics, or bypass Roblox protections.
+
+The older `BloxFruitsHub.lua` file is retained separately and has not been merged into this modular Studio implementation.
