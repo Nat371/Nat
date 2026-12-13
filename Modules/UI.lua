@@ -1,4 +1,4 @@
--- Responsive, non-invasive NAT HUB interface for Roblox Studio.
+-- Responsive NAT HUB interface for Roblox Studio.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -22,9 +22,10 @@ function UI.Create(title, subtitle)
 
     local frame = Instance.new("Frame")
     frame.Name = "Main"
-    frame.Size = UDim2.fromOffset(340, 250)
-    frame.Position = UDim2.new(0.5, -170, 0.5, -125)
-    frame.BackgroundColor3 = Color3.fromRGB(24, 27, 35)
+    frame.Size = UDim2.fromOffset(340, 270)
+    frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    frame.Position = UDim2.fromScale(0.5, 0.5)
+    frame.BackgroundColor3 = Color3.fromRGB(20, 23, 31)
     frame.BorderSizePixel = 0
     frame.ClipsDescendants = true
     frame.Active = true
@@ -35,12 +36,12 @@ function UI.Create(title, subtitle)
     uiScale.Parent = frame
 
     local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 10)
+    corner.CornerRadius = UDim.new(0, 12)
     corner.Parent = frame
 
     local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromRGB(65, 75, 95)
-    stroke.Transparency = 0.25
+    stroke.Color = Color3.fromRGB(65, 82, 112)
+    stroke.Transparency = 0.2
     stroke.Thickness = 1
     stroke.Parent = frame
 
@@ -51,7 +52,7 @@ function UI.Create(title, subtitle)
     heading.BackgroundTransparency = 1
     heading.Font = Enum.Font.GothamBold
     heading.Text = title or "NAT HUB"
-    heading.TextColor3 = Color3.new(1, 1, 1)
+    heading.TextColor3 = Color3.fromRGB(245, 247, 255)
     heading.TextSize = 20
     heading.TextXAlignment = Enum.TextXAlignment.Left
     heading.Active = true
@@ -62,7 +63,7 @@ function UI.Create(title, subtitle)
         button.Name = name
         button.Size = UDim2.fromOffset(30, 30)
         button.Position = UDim2.new(1, xOffset, 0, 10)
-        button.BackgroundColor3 = Color3.fromRGB(48, 53, 65)
+        button.BackgroundColor3 = Color3.fromRGB(45, 51, 65)
         button.BorderSizePixel = 0
         button.Font = Enum.Font.GothamBold
         button.Text = text
@@ -84,7 +85,7 @@ function UI.Create(title, subtitle)
     divider.Name = "Divider"
     divider.Size = UDim2.new(1, -28, 0, 1)
     divider.Position = UDim2.fromOffset(14, 52)
-    divider.BackgroundColor3 = Color3.fromRGB(65, 75, 95)
+    divider.BackgroundColor3 = Color3.fromRGB(60, 69, 87)
     divider.BorderSizePixel = 0
     divider.Parent = frame
 
@@ -111,6 +112,23 @@ function UI.Create(title, subtitle)
 
     local pages, tabButtons = {}, {}
 
+    local function makeLabel(parent, name, size, position, text, font, textSize, color)
+        local label = Instance.new("TextLabel")
+        label.Name = name
+        label.Size = size
+        label.Position = position
+        label.BackgroundTransparency = 1
+        label.Font = font or Enum.Font.Gotham
+        label.Text = text or ""
+        label.TextColor3 = color or Color3.fromRGB(190, 198, 212)
+        label.TextSize = textSize or 13
+        label.TextWrapped = true
+        label.TextXAlignment = Enum.TextXAlignment.Left
+        label.TextYAlignment = Enum.TextYAlignment.Top
+        label.Parent = parent
+        return label
+    end
+
     local function createPage(name, text)
         local page = Instance.new("Frame")
         page.Name = name
@@ -118,22 +136,71 @@ function UI.Create(title, subtitle)
         page.BackgroundTransparency = 1
         page.Visible = false
         page.Parent = pageHolder
-
-        local label = Instance.new("TextLabel")
-        label.Name = "Content"
-        label.Size = UDim2.fromScale(1, 1)
-        label.BackgroundTransparency = 1
-        label.Font = Enum.Font.Gotham
-        label.Text = text
-        label.TextColor3 = Color3.fromRGB(190, 198, 212)
-        label.TextSize = 13
-        label.TextWrapped = true
-        label.TextXAlignment = Enum.TextXAlignment.Left
-        label.TextYAlignment = Enum.TextYAlignment.Top
-        label.Parent = page
+        local label = makeLabel(page, "Content", UDim2.fromScale(1, 1), UDim2.fromScale(0, 0),
+            text, Enum.Font.Gotham, 13, Color3.fromRGB(190, 198, 212))
         pages[name] = { Frame = page, Label = label }
         return pages[name]
     end
+
+    local homePage = Instance.new("Frame")
+    homePage.Name = "Home"
+    homePage.Size = UDim2.fromScale(1, 1)
+    homePage.BackgroundTransparency = 1
+    homePage.Visible = false
+    homePage.Parent = pageHolder
+
+    local hero = Instance.new("Frame")
+    hero.Name = "WelcomeCard"
+    hero.Size = UDim2.new(1, 0, 0, 112)
+    hero.BackgroundColor3 = Color3.fromRGB(31, 39, 55)
+    hero.BorderSizePixel = 0
+    hero.Parent = homePage
+    local heroCorner = Instance.new("UICorner")
+    heroCorner.CornerRadius = UDim.new(0, 10)
+    heroCorner.Parent = hero
+
+    local logo = Instance.new("Frame")
+    logo.Name = "LogoMark"
+    logo.Size = UDim2.fromOffset(46, 46)
+    logo.Position = UDim2.fromOffset(12, 12)
+    logo.BackgroundColor3 = Color3.fromRGB(66, 103, 160)
+    logo.BorderSizePixel = 0
+    logo.Parent = hero
+    local logoCorner = Instance.new("UICorner")
+    logoCorner.CornerRadius = UDim.new(0, 12)
+    logoCorner.Parent = logo
+    local logoText = makeLabel(logo, "LogoText", UDim2.fromScale(1, 1), UDim2.fromScale(0, 0),
+        "N", Enum.Font.GothamBlack, 25, Color3.new(1, 1, 1))
+    logoText.TextXAlignment = Enum.TextXAlignment.Center
+    logoText.TextYAlignment = Enum.TextYAlignment.Center
+
+    makeLabel(hero, "Welcome", UDim2.new(1, -76, 0, 25), UDim2.fromOffset(68, 13),
+        "Welcome to NAT HUB", Enum.Font.GothamBold, 14, Color3.fromRGB(248, 249, 255))
+    makeLabel(hero, "Tagline", UDim2.new(1, -76, 0, 38), UDim2.fromOffset(68, 40),
+        "Your game companion", Enum.Font.Gotham, 11, Color3.fromRGB(174, 187, 207))
+
+    local gameCard = Instance.new("Frame")
+    gameCard.Name = "GameCard"
+    gameCard.Size = UDim2.new(1, 0, 0, 54)
+    gameCard.Position = UDim2.fromOffset(0, 122)
+    gameCard.BackgroundColor3 = Color3.fromRGB(29, 33, 44)
+    gameCard.BorderSizePixel = 0
+    gameCard.Parent = homePage
+    local gameCorner = Instance.new("UICorner")
+    gameCorner.CornerRadius = UDim.new(0, 9)
+    gameCorner.Parent = gameCard
+
+    makeLabel(gameCard, "GameCaption", UDim2.new(1, -20, 0, 16), UDim2.fromOffset(11, 7),
+        "CURRENT EXPERIENCE", Enum.Font.GothamBold, 9, Color3.fromRGB(132, 153, 185))
+    local gameNameLabel = makeLabel(gameCard, "GameName", UDim2.new(1, -20, 0, 22),
+        UDim2.fromOffset(11, 25), "Detecting game...", Enum.Font.GothamSemibold, 13,
+        Color3.fromRGB(238, 241, 248))
+
+    local versionLabel = makeLabel(homePage, "Version", UDim2.new(1, 0, 0, 18),
+        UDim2.fromOffset(1, 184), "NAT HUB  •  v0.4.0", Enum.Font.Gotham, 10,
+        Color3.fromRGB(125, 139, 160))
+
+    pages.Home = { Frame = homePage, Label = gameNameLabel }
 
     local function selectTab(name)
         if not pages[name] then return end
@@ -143,7 +210,7 @@ function UI.Create(title, subtitle)
         for tabName, button in pairs(tabButtons) do
             button.BackgroundColor3 = tabName == name
                 and Color3.fromRGB(66, 103, 160)
-                or Color3.fromRGB(48, 53, 65)
+                or Color3.fromRGB(45, 51, 65)
         end
     end
 
@@ -151,7 +218,7 @@ function UI.Create(title, subtitle)
         local button = Instance.new("TextButton")
         button.Name = name .. "Tab"
         button.Size = UDim2.fromOffset(94, 32)
-        button.BackgroundColor3 = Color3.fromRGB(48, 53, 65)
+        button.BackgroundColor3 = Color3.fromRGB(45, 51, 65)
         button.BorderSizePixel = 0
         button.Font = Enum.Font.GothamSemibold
         button.Text = name
@@ -171,23 +238,18 @@ function UI.Create(title, subtitle)
     addTab("Home", 1)
     addTab("Farm", 2)
     addTab("Settings", 3)
-
-    createPage("Home", subtitle or "Welcome to NAT HUB.")
-    createPage("Farm", "Farm tools will appear here when supported.\nThis page is informational and does not automate gameplay.")
+    createPage("Farm", "Game helpers will appear here when supported.\nThis page is informational and does not automate gameplay.")
     createPage("Settings", "NAT HUB interface settings.\nUse Minimize to collapse the panel, or Close to exit.")
     selectTab("Home")
 
-    -- Scale the same layout to fit short emulator windows and small phone screens.
     local camera = workspace.CurrentCamera
     local function updateResponsiveScale()
         camera = workspace.CurrentCamera
         if not camera then return end
         local viewport = camera.ViewportSize
         local scaleX = (viewport.X - 24) / 340
-        local scaleY = (viewport.Y - 24) / 250
+        local scaleY = (viewport.Y - 24) / 270
         uiScale.Scale = math.clamp(math.min(1, scaleX, scaleY), 0.65, 1)
-        frame.Position = UDim2.new(0.5, 0, 0.5, 0)
-        frame.AnchorPoint = Vector2.new(0.5, 0.5)
     end
     updateResponsiveScale()
     local viewportConnection
@@ -195,7 +257,6 @@ function UI.Create(title, subtitle)
         viewportConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateResponsiveScale)
     end
 
-    -- Mouse and touch dragging from the title area.
     local dragging, dragInput, dragStart, startPosition = false, nil, nil, nil
     heading.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1
@@ -221,7 +282,7 @@ function UI.Create(title, subtitle)
     end)
 
     local minimized = false
-    local expandedSize = UDim2.fromOffset(340, 250)
+    local expandedSize = UDim2.fromOffset(340, 270)
     local collapsedSize = UDim2.fromOffset(340, 56)
     local activeTween
     minimizeButton.Activated:Connect(function()
@@ -236,26 +297,31 @@ function UI.Create(title, subtitle)
             { Size = minimized and collapsedSize or expandedSize })
         activeTween:Play()
     end)
-    closeButton.Activated:Connect(function()
+
+    local function cleanup()
         if viewportConnection then viewportConnection:Disconnect() end
-        inputConnection:Disconnect()
+        if inputConnection then inputConnection:Disconnect() end
+    end
+    closeButton.Activated:Connect(function()
+        cleanup()
         screenGui:Destroy()
     end)
 
     return {
         ScreenGui = screenGui,
         SetStatus = function(text)
-            local home = pages.Home
-            if home and home.Label.Parent then home.Label.Text = tostring(text) end
+            if gameNameLabel.Parent then gameNameLabel.Text = tostring(text) end
         end,
         SetPageText = function(tabName, text)
             local page = pages[tabName]
             if page and page.Label.Parent then page.Label.Text = tostring(text) end
         end,
+        SetGameName = function(name)
+            if gameNameLabel.Parent then gameNameLabel.Text = tostring(name) end
+        end,
         SelectTab = selectTab,
         Destroy = function()
-            if viewportConnection then viewportConnection:Disconnect() end
-            inputConnection:Disconnect()
+            cleanup()
             if screenGui.Parent then screenGui:Destroy() end
         end,
     }
