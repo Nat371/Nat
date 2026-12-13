@@ -1,5 +1,6 @@
 -- Simple, non-invasive NAT HUB interface for Roblox Studio.
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 
 local UI = {}
 
@@ -25,6 +26,7 @@ function UI.Create(title, subtitle)
     frame.Position = UDim2.new(0.5, -160, 0.5, -82)
     frame.BackgroundColor3 = Color3.fromRGB(24, 27, 35)
     frame.BorderSizePixel = 0
+    frame.ClipsDescendants = true
     frame.Parent = screenGui
 
     local corner = Instance.new("UICorner")
@@ -39,7 +41,7 @@ function UI.Create(title, subtitle)
 
     local heading = Instance.new("TextLabel")
     heading.Name = "Title"
-    heading.Size = UDim2.new(1, -58, 0, 36)
+    heading.Size = UDim2.new(1, -104, 0, 36)
     heading.Position = UDim2.fromOffset(14, 10)
     heading.BackgroundTransparency = 1
     heading.Font = Enum.Font.GothamBold
@@ -49,21 +51,29 @@ function UI.Create(title, subtitle)
     heading.TextXAlignment = Enum.TextXAlignment.Left
     heading.Parent = frame
 
-    local closeButton = Instance.new("TextButton")
-    closeButton.Name = "Close"
-    closeButton.Size = UDim2.fromOffset(30, 30)
-    closeButton.Position = UDim2.new(1, -42, 0, 10)
-    closeButton.BackgroundColor3 = Color3.fromRGB(48, 53, 65)
-    closeButton.BorderSizePixel = 0
-    closeButton.Font = Enum.Font.GothamBold
-    closeButton.Text = "×"
-    closeButton.TextColor3 = Color3.new(1, 1, 1)
-    closeButton.TextSize = 20
-    closeButton.Parent = frame
+    local function makeHeaderButton(name, text, xOffset)
+        local button = Instance.new("TextButton")
+        button.Name = name
+        button.Size = UDim2.fromOffset(30, 30)
+        button.Position = UDim2.new(1, xOffset, 0, 10)
+        button.BackgroundColor3 = Color3.fromRGB(48, 53, 65)
+        button.BorderSizePixel = 0
+        button.Font = Enum.Font.GothamBold
+        button.Text = text
+        button.TextColor3 = Color3.new(1, 1, 1)
+        button.TextSize = 20
+        button.AutoButtonColor = true
+        button.Parent = frame
 
-    local closeCorner = Instance.new("UICorner")
-    closeCorner.CornerRadius = UDim.new(0, 7)
-    closeCorner.Parent = closeButton
+        local buttonCorner = Instance.new("UICorner")
+        buttonCorner.CornerRadius = UDim.new(0, 7)
+        buttonCorner.Parent = button
+
+        return button
+    end
+
+    local minimizeButton = makeHeaderButton("Minimize", "−", -78)
+    local closeButton = makeHeaderButton("Close", "×", -42)
 
     local divider = Instance.new("Frame")
     divider.Name = "Divider"
@@ -86,6 +96,35 @@ function UI.Create(title, subtitle)
     message.TextXAlignment = Enum.TextXAlignment.Left
     message.TextYAlignment = Enum.TextYAlignment.Top
     message.Parent = frame
+
+    local minimized = false
+    local expandedSize = UDim2.fromOffset(320, 164)
+    local collapsedSize = UDim2.fromOffset(320, 56)
+    local expandedPosition = UDim2.new(0.5, -160, 0.5, -82)
+    local collapsedPosition = UDim2.new(0.5, -160, 0.5, -28)
+    local activeTween
+
+    minimizeButton.Activated:Connect(function()
+        minimized = not minimized
+
+        if activeTween then
+            activeTween:Cancel()
+        end
+
+        divider.Visible = not minimized
+        message.Visible = not minimized
+        minimizeButton.Text = minimized and "+" or "−"
+
+        activeTween = TweenService:Create(
+            frame,
+            TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+            {
+                Size = minimized and collapsedSize or expandedSize,
+                Position = minimized and collapsedPosition or expandedPosition,
+            }
+        )
+        activeTween:Play()
+    end)
 
     closeButton.Activated:Connect(function()
         screenGui:Destroy()
