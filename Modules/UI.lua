@@ -1,4 +1,4 @@
--- Simple, non-invasive NAT HUB interface for Roblox Studio.
+-- Responsive, non-invasive NAT HUB interface for Roblox Studio.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -16,6 +16,7 @@ function UI.Create(title, subtitle)
     local screenGui = Instance.new("ScreenGui")
     screenGui.Name = "NATHubGui"
     screenGui.ResetOnSpawn = false
+    screenGui.IgnoreGuiInset = true
     screenGui.DisplayOrder = 20
     screenGui.Parent = playerGui
 
@@ -26,7 +27,12 @@ function UI.Create(title, subtitle)
     frame.BackgroundColor3 = Color3.fromRGB(24, 27, 35)
     frame.BorderSizePixel = 0
     frame.ClipsDescendants = true
+    frame.Active = true
     frame.Parent = screenGui
+
+    local uiScale = Instance.new("UIScale")
+    uiScale.Name = "ResponsiveScale"
+    uiScale.Parent = frame
 
     local corner = Instance.new("UICorner")
     corner.CornerRadius = UDim.new(0, 10)
@@ -62,6 +68,8 @@ function UI.Create(title, subtitle)
         button.Text = text
         button.TextColor3 = Color3.new(1, 1, 1)
         button.TextSize = 20
+        button.Active = true
+        button.Selectable = true
         button.Parent = frame
         local c = Instance.new("UICorner")
         c.CornerRadius = UDim.new(0, 7)
@@ -101,9 +109,7 @@ function UI.Create(title, subtitle)
     pageHolder.BackgroundTransparency = 1
     pageHolder.Parent = frame
 
-    local pages = {}
-    local tabButtons = {}
-    local currentTab
+    local pages, tabButtons = {}, {}
 
     local function createPage(name, text)
         local page = Instance.new("Frame")
@@ -131,7 +137,6 @@ function UI.Create(title, subtitle)
 
     local function selectTab(name)
         if not pages[name] then return end
-        currentTab = name
         for tabName, page in pairs(pages) do
             page.Frame.Visible = tabName == name
         end
@@ -153,6 +158,8 @@ function UI.Create(title, subtitle)
         button.TextColor3 = Color3.new(1, 1, 1)
         button.TextSize = 12
         button.LayoutOrder = order
+        button.Active = true
+        button.Selectable = true
         button.Parent = nav
         local c = Instance.new("UICorner")
         c.CornerRadius = UDim.new(0, 7)
@@ -170,7 +177,25 @@ function UI.Create(title, subtitle)
     createPage("Settings", "NAT HUB interface settings.\nUse Minimize to collapse the panel, or Close to exit.")
     selectTab("Home")
 
-    -- Drag the panel by holding its title area (mouse or touch).
+    -- Scale the same layout to fit short emulator windows and small phone screens.
+    local camera = workspace.CurrentCamera
+    local function updateResponsiveScale()
+        camera = workspace.CurrentCamera
+        if not camera then return end
+        local viewport = camera.ViewportSize
+        local scaleX = (viewport.X - 24) / 340
+        local scaleY = (viewport.Y - 24) / 250
+        uiScale.Scale = math.clamp(math.min(1, scaleX, scaleY), 0.65, 1)
+        frame.Position = UDim2.new(0.5, 0, 0.5, 0)
+        frame.AnchorPoint = Vector2.new(0.5, 0.5)
+    end
+    updateResponsiveScale()
+    local viewportConnection
+    if camera then
+        viewportConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateResponsiveScale)
+    end
+
+    -- Mouse and touch dragging from the title area.
     local dragging, dragInput, dragStart, startPosition = false, nil, nil, nil
     heading.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1
@@ -187,7 +212,7 @@ function UI.Create(title, subtitle)
         if input.UserInputType == Enum.UserInputType.MouseMovement
             or input.UserInputType == Enum.UserInputType.Touch then dragInput = input end
     end)
-    UserInputService.InputChanged:Connect(function(input)
+    local inputConnection = UserInputService.InputChanged:Connect(function(input)
         if dragging and input == dragInput then
             local delta = input.Position - dragStart
             frame.Position = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X,
@@ -211,7 +236,11 @@ function UI.Create(title, subtitle)
             { Size = minimized and collapsedSize or expandedSize })
         activeTween:Play()
     end)
-    closeButton.Activated:Connect(function() screenGui:Destroy() end)
+    closeButton.Activated:Connect(function()
+        if viewportConnection then viewportConnection:Disconnect() end
+        inputConnection:Disconnect()
+        screenGui:Destroy()
+    end)
 
     return {
         ScreenGui = screenGui,
@@ -225,6 +254,8 @@ function UI.Create(title, subtitle)
         end,
         SelectTab = selectTab,
         Destroy = function()
+            if viewportConnection then viewportConnection:Disconnect() end
+            inputConnection:Disconnect()
             if screenGui.Parent then screenGui:Destroy() end
         end,
     }
